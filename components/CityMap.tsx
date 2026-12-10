@@ -10,6 +10,8 @@ export type CityMapHandle = {
   /** Glide the camera to a cell. */
   focus: (gx: number, gy: number) => void;
   zoomBy: (factor: number) => void;
+  /** Walkable worlds only: the cell the player is standing on. */
+  me?: () => [number, number];
 };
 type Props = {
   notes: MapNote[];
