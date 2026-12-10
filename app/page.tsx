@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import City3D from "@/components/City3D";
 import { type CityMapHandle } from "@/components/CityMap";
-import { holidayNear } from "@/lib/holiday";
+import { HOLIDAY, KIND_COLOR, KIND_LABEL, holidayNear } from "@/lib/holiday";
 import { MAP_H, MAP_ROWS, MAP_W, PLACES } from "@/lib/nycmap";
 import { supabase, TAGS, tagLabel } from "@/lib/supabase";
 
@@ -245,7 +245,7 @@ export default function Home() {
     }
     sfx.tap();
     const festive = holidayNear(gx, gy);
-    if (festive) setHint(`${festive.name}: ${festive.blurb}`);
+    if (festive) setHint(`${festive.name} · ${festive.when}. ${festive.blurb}`);
     else if (near && !unlocked) setHint("Send one card first, then every light in the city opens for you.");
     setPhase({ k: "compose", gx, gy, place: placeAt(gx, gy) });
     focusPanel();
@@ -364,7 +364,29 @@ export default function Home() {
           <div className="vt text-[20px] leading-5 sm:text-[22px] sm:leading-6">
             <p className="px blink mb-2 text-[10px] leading-4 text-[#ffe066] sm:text-[11px]">▶ TAP ANY BUILDING TO LEAVE A HOLIDAY CARD THERE</p>
             <p>Write something kind for a stranger. A pigeon carries it off, then comes back with one for you.</p>
-            <p className="mt-2 text-[#7bd651]">Little trees mark the holiday spots: the Rockefeller tree, Bryant Park, the Dyker Heights lights and more.</p>
+            <div className="mt-3 border-t-4 border-black pt-2">
+              <p className="px mb-2 text-[10px] leading-4 text-[#7bd651]">ON IN THE CITY THIS DECEMBER · {HOLIDAY.length} SPOTS</p>
+              <ul className="flex max-h-[132px] flex-col gap-1 overflow-y-auto pr-1 text-[19px] leading-5">
+                {HOLIDAY.map((h) => (
+                  <li key={h.name}>
+                    <button
+                      onClick={() => {
+                        sfx.tap();
+                        map.current?.focus(h.gx, h.gy);
+                        setHint(`${h.name} · ${h.when}. ${h.blurb}`);
+                      }}
+                      className="flex w-full gap-2 text-left"
+                    >
+                      <span className="px w-[74px] shrink-0 pt-1 text-[8px]" style={{ color: KIND_COLOR[h.kind] }}>
+                        {KIND_LABEL[h.kind]}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-white/90">{h.name}</span>
+                      <span className="hidden shrink-0 text-[#b9c2ff] sm:inline">{h.when.length > 22 ? h.when.slice(0, 21) + "…" : h.when}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <p className="mt-2 text-[#b9c2ff]">
               {unlocked ? "Every beam of light is a note. Tap one to read it." : "Every beam of light is a note. Send one to open them all."} Drag to explore.
             </p>

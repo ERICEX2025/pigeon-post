@@ -106,6 +106,14 @@ const PIGEON_ROWS = [
 const PIGEON_COLORS = { B: "#e4e4f2", D: "#8585a0", O: "#ff9a3c", E: "#10101c", W: "#fff7c2" };
 const TREE_ROWS = ["...Y...", "..GGG..", ".GRGGG.", "..GGG..", ".GGGYG.", "GGRGGBG", "GGGGGGG", "...T..."];
 const TREE_COLORS = { Y: "#ffe066", G: "#2aa84a", R: "#ff5a5a", B: "#6fb4ff", T: "#7a4a2a" };
+const ICONS: Record<string, { rows: string[]; colors: Record<string, string> }> = {
+  tree: { rows: TREE_ROWS, colors: TREE_COLORS },
+  rink: { rows: ["WW.....", "WW.....", "WW.....", "WWW....", "WWWWWW.", "WWWWWWW", ".S...S.", "SSSSSSS"], colors: { W: "#ffffff", S: "#8fd8ff" } },
+  market: { rows: ["RWRWRWR", "RWRWRWR", ".RWRWR.", ".B...B.", ".BYYYB.", ".BYYYB.", ".BBBBB.", "......."], colors: { R: "#ff3b3b", W: "#ffffff", B: "#8a5a3a", Y: "#ffe066" } },
+  lights: { rows: ["...Y...", "...Y...", ".Y.Y.Y.", "..YWY..", "YYWWWYY", "..YWY..", ".Y.Y.Y.", "...Y..."], colors: { Y: "#ffe066", W: "#ffffff" } },
+  menorah: { rows: ["Y.Y.Y.Y", "B.B.B.B", "B.B.B.B", "B.B.B.B", "BBBBBBB", "...B...", "...B...", ".BBBBB."], colors: { Y: "#ffd24a", B: "#8fb4ff" } },
+  show: { rows: ["...Y...", "..YYY..", "YYYYYYY", ".YYYYY.", ".YYYYY.", ".YY.YY.", "YY...YY", "......."], colors: { Y: "#ff7ab8" } },
+};
 const SLEIGH_ROWS = [
   "....................RR...",
   "D.D...D.D..........RRWR..",
@@ -190,7 +198,8 @@ const City3D = forwardRef<CityMapHandle, Props>(function City3D(props, ref) {
       list.push({ x: wx(gx) + ox, y, z: wz(gy) + oz, sx, sy, sz, color, gx, gy });
 
     // Rockefeller plaza: clear a few blocks for the rink and the big tree.
-    const TREE: [number, number] = [MIDTOWN[0] - 1, MIDTOWN[1] - 3];
+    const rock = HOLIDAY.find((h) => h.name === "Rockefeller Center")!;
+    const TREE: [number, number] = [rock.gx, rock.gy];
     const plaza = new Set<string>();
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) plaza.add(`${TREE[0] + dx},${TREE[1] + dy}`);
     add(props3, TREE[0], TREE[1], 2.7, 0.1, 2.7, "#bfe6ff");
@@ -203,6 +212,25 @@ const City3D = forwardRef<CityMapHandle, Props>(function City3D(props, ref) {
         const r = w / 2 + 0.04;
         add(props3, TREE[0], TREE[1], 0.16, 0.16, 0.16, ["#ff3b3b", "#ffe066", "#6fb4ff", "#ffffff"][(k + i) % 4], 0.9 + i * 1.0 + (k % 3) * 0.25, Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75);
       }
+    }
+    // Ice rinks: clear a small square and lay down ice. Dyker-style light displays get strings of coloured bulbs.
+    const rinks: [number, number][] = [[wx(TREE[0]), wz(TREE[1])]];
+    const BULBS = ["#ff3b3b", "#3fe06a", "#ffe066", "#6fb4ff", "#ff7ab8"];
+    for (const h of HOLIDAY) {
+      if (h.kind === "rink") {
+        for (let dy = 0; dy <= 1; dy++) for (let dx = 0; dx <= 1; dx++) plaza.add(`${h.gx + dx},${h.gy + dy}`);
+        add(props3, h.gx, h.gy, 2.0, 0.12, 2.0, "#bfe6ff", 0, 0.5, 0.5);
+        add(props3, h.gx, h.gy, 2.2, 0.06, 2.2, "#ffffff", 0, 0.5, 0.5);
+        rinks.push([wx(h.gx) + 0.5, wz(h.gy) + 0.5]);
+      }
+      if (h.kind === "lights")
+        for (let dy = -2; dy <= 2; dy++)
+          for (let dx = -2; dx <= 2; dx++) {
+            if (cell(h.gx + dx, h.gy + dy) === "." || plaza.has(`${h.gx + dx},${h.gy + dy}`)) continue;
+            const top = roofY(h.gx + dx, h.gy + dy);
+            for (let k = 0; k < 4; k++)
+              add(props3, h.gx + dx, h.gy + dy, 0.2, 0.2, 0.2, BULBS[(dx + dy + k + 10) % 5], top + 0.05, ((k % 2) - 0.5) * 0.7, (Math.floor(k / 2) - 0.5) * 0.7);
+          }
     }
     add(props3, TREE[0], TREE[1], 0.5, 0.5, 0.5, "#ffe066", 8.7);
     add(props3, TREE[0], TREE[1], 0.2, 0.9, 0.2, "#fff7c2", 8.6);
@@ -342,9 +370,21 @@ const City3D = forwardRef<CityMapHandle, Props>(function City3D(props, ref) {
     };
 
     // Holiday spots: a little lit tree floating over each one.
-    const treeMat = new THREE.SpriteMaterial({ map: pixelTexture(TREE_ROWS, TREE_COLORS) });
+    const iconMats: Record<string, THREE.SpriteMaterial> = {};
+    for (const k in ICONS) iconMats[k] = new THREE.SpriteMaterial({ map: pixelTexture(ICONS[k].rows, ICONS[k].colors) });
+    // Skaters going round every rink.
+    const skaterMats = ["#ff5a5a", "#ffe066", "#7bd651", "#ff7ab8", "#ffffff"].map((c) => new THREE.SpriteMaterial({ color: c }));
+    const skaters: { s: THREE.Sprite; cx: number; cz: number; r: number; sp: number; ph: number }[] = [];
+    rinks.forEach(([cx, cz], ri) => {
+      for (let i = 0; i < 6; i++) {
+        const sk = new THREE.Sprite(skaterMats[i % 5]);
+        sk.scale.set(0.22, 0.42, 1);
+        scene.add(sk);
+        skaters.push({ s: sk, cx, cz, r: ri === 0 ? 1.15 : 0.35 + (i % 3) * 0.22, sp: (i % 2 ? 1 : -1) * (0.7 + i * 0.13), ph: i * 1.1 });
+      }
+    });
     const trees = HOLIDAY.map((h, i) => {
-      const s = new THREE.Sprite(treeMat);
+      const s = new THREE.Sprite(iconMats[h.kind]);
       s.scale.set(2.3, 2.6, 1);
       const base = Math.max(roofY(h.gx, h.gy), h.name === "Rockefeller Center" ? 10 : 0) + 3.4;
       s.userData = { base, phase: i * 1.7 };
@@ -444,6 +484,10 @@ const City3D = forwardRef<CityMapHandle, Props>(function City3D(props, ref) {
       trees.forEach((s) => {
         s.position.y = s.userData.base + Math.sin(t * 0.8 + s.userData.phase) * 0.3;
       });
+      for (const k of skaters) {
+        const a = t * k.sp + k.ph;
+        k.s.position.set(k.cx + Math.cos(a) * k.r, 0.42, k.cz + Math.sin(a) * k.r * 0.8);
+      }
       {
         const k = (now % 26000) / 26000;
         const sx = Math.cos(azim);
