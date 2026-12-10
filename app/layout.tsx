@@ -6,12 +6,12 @@ const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"], variable: "--f
 const term = VT323({ weight: "400", subsets: ["latin"], variable: "--font-term" });
 
 export const metadata: Metadata = {
-  title: "Pigeon Post · Send a kind note out into New York",
+  title: "Pigeon Post · Send a holiday card to a stranger in New York",
   description:
-    "Tap anywhere on a pixel New York and leave a kind note for a stranger. A pigeon carries it off and brings one back, written for someone like you.",
+    "Tap any building in a snowy pixel New York and leave a holiday card for a stranger. A pigeon carries it off and brings one back, written for someone like you.",
   openGraph: {
     title: "Pigeon Post",
-    description: "Send a kind note out into New York. A pigeon brings one back from a stranger.",
+    description: "Send a holiday card to a stranger in New York. A pigeon brings one back.",
   },
 };
 export const viewport: Viewport = { themeColor: "#0b1230", width: "device-width", initialScale: 1 };

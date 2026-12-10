@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import City3D from "@/components/City3D";
 import { type CityMapHandle } from "@/components/CityMap";
+import { holidayNear } from "@/lib/holiday";
 import { MAP_H, MAP_ROWS, MAP_W, PLACES } from "@/lib/nycmap";
 import { supabase, TAGS, tagLabel } from "@/lib/supabase";
 
@@ -32,6 +33,8 @@ type Phase =
 const BOROUGH: Record<string, string> = { M: "Manhattan", K: "Brooklyn", Q: "Queens", X: "the Bronx", S: "Staten Island" };
 
 function placeAt(gx: number, gy: number) {
+  const holiday = holidayNear(gx, gy);
+  if (holiday) return holiday.name;
   let best = "";
   let bestD = 40; // within about six cells
   for (const [name, x, y] of PLACES) {
@@ -241,7 +244,9 @@ export default function Home() {
       [gx, gy] = best;
     }
     sfx.tap();
-    if (near && !unlocked) setHint("Send one note first, then every light in the city opens for you.");
+    const festive = holidayNear(gx, gy);
+    if (festive) setHint(`${festive.name}: ${festive.blurb}`);
+    else if (near && !unlocked) setHint("Send one card first, then every light in the city opens for you.");
     setPhase({ k: "compose", gx, gy, place: placeAt(gx, gy) });
     focusPanel();
   }
@@ -323,7 +328,7 @@ export default function Home() {
         <div className="hud max-w-[min(70vw,460px)]">
           <h1 className="px text-[15px] leading-tight text-[#ffe066] [text-shadow:2px_2px_0_#000] sm:text-[24px]">PIGEON POST</h1>
           <p className="vt mt-1 text-[17px] leading-4 text-white sm:text-[22px] sm:leading-5">
-            Send a kind note out into New York. A pigeon brings one back from a stranger.
+            Send a holiday card to a stranger in New York. A pigeon brings one back.
           </p>
         </div>
         <div className="hud vt flex flex-col items-end text-[17px] leading-4 text-[#b9c2ff] sm:flex-row sm:gap-4 sm:text-[20px]">
@@ -357,8 +362,9 @@ export default function Home() {
       <section ref={panel} className="box absolute inset-x-2 bottom-2 max-h-[52vh] overflow-y-auto sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[470px]">
         {phase.k === "idle" && (
           <div className="vt text-[20px] leading-5 sm:text-[22px] sm:leading-6">
-            <p className="px blink mb-2 text-[10px] leading-4 text-[#ffe066] sm:text-[11px]">▶ TAP ANY BUILDING TO LEAVE A NOTE THERE</p>
+            <p className="px blink mb-2 text-[10px] leading-4 text-[#ffe066] sm:text-[11px]">▶ TAP ANY BUILDING TO LEAVE A HOLIDAY CARD THERE</p>
             <p>Write something kind for a stranger. A pigeon carries it off, then comes back with one for you.</p>
+            <p className="mt-2 text-[#7bd651]">Little trees mark the holiday spots: the Rockefeller tree, Bryant Park, the Dyker Heights lights and more.</p>
             <p className="mt-2 text-[#b9c2ff]">
               {unlocked ? "Every beam of light is a note. Tap one to read it." : "Every beam of light is a note. Send one to open them all."} Drag to explore.
             </p>
@@ -401,7 +407,7 @@ export default function Home() {
               value={body}
               maxLength={160}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Something you'd want a stranger here to hear tonight."
+              placeholder="Something you'd want a stranger here to hear this December."
               className="vt h-20 w-full resize-none border-4 border-black bg-[#fff7c2] p-2 text-[22px] leading-6 text-black placeholder:text-black/40 focus:outline-none"
             />
             <p className="px mb-2 mt-2 text-[9px] text-[#b9c2ff]">FOR SOMEONE WHO IS</p>
