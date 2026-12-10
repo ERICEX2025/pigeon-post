@@ -86,9 +86,9 @@ function Typewriter({ text }: { text: string }) {
   );
 }
 
-function edgeFor(gx: number): [number, number] {
-  // Pigeons leave and arrive over the nearest side of the map, up high.
-  return gx > MAP_W / 2 ? [MAP_W + 14, -6] : [-14, -6];
+function edgeFor(gx: number, gy: number): [number, number] {
+  // Pigeons leave towards, and arrive from, somewhere far off across the city.
+  return [gx + (gx > MAP_W / 2 ? -30 : 30), gy - 22];
 }
 
 export default function Home() {
@@ -161,7 +161,7 @@ export default function Home() {
         if (notesRef.current.some((x) => x.id === n.id)) return;
         const isMine = mineRef.current.some((m) => m.id === n.id);
         if (isMine) return;
-        map.current?.fly(edgeFor(n.gx), [n.gx, n.gy], 1800).then(() => {
+        map.current?.fly(edgeFor(n.gx, n.gy), [n.gx, n.gy], 1800).then(() => {
           setNotes((cur) => (cur.some((x) => x.id === n.id) ? cur : [...cur, n]));
         });
         refreshStats();
@@ -173,7 +173,7 @@ export default function Home() {
           if (n.thanks > before.thanks) {
             say(`♥ Someone thanked you for your note in ${n.place}`);
             sfx.thanks();
-            map.current?.fly(edgeFor(n.gx), [n.gx, n.gy], 1600);
+            map.current?.fly(edgeFor(n.gx, n.gy), [n.gx, n.gy], 1600);
           } else if (n.delivered > before.delivered) {
             say(`Your note in ${n.place} just reached someone`);
           }
@@ -191,7 +191,7 @@ export default function Home() {
     };
   }, [device, refreshStats, say]);
 
-  const focusPanel = () => setTimeout(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+  const focusPanel = () => {};
 
   async function openNote(id: string) {
     if (!device) return;
@@ -199,6 +199,7 @@ export default function Home() {
     const n = (data as FullNote[] | null)?.[0];
     if (error || !n) return;
     setOpened((s) => new Set(s).add(id));
+    map.current?.focus(n.gx, n.gy);
     setPhase({ k: "read", note: n });
     sfx.arrive();
     focusPanel();
@@ -272,7 +273,7 @@ export default function Home() {
     setHint(null);
     setPhase({ k: "sending" });
     sfx.send();
-    await map.current?.fly([gx, gy], edgeFor(gx), 2200);
+    await map.current?.fly([gx, gy], edgeFor(gx, gy), 2600);
     setPhase({ k: "ask" });
     refreshStats();
   }
@@ -286,7 +287,8 @@ export default function Home() {
       setPhase({ k: "empty" });
       return;
     }
-    await map.current?.fly(edgeFor(n.gx), [n.gx, n.gy], 2200);
+    map.current?.focus(n.gx, n.gy);
+    await map.current?.fly(edgeFor(n.gx, n.gy), [n.gx, n.gy], 2600);
     setOpened((s) => new Set(s).add(n.id));
     setPhase({ k: "read", note: n });
     sfx.arrive();
@@ -296,7 +298,7 @@ export default function Home() {
     if (!device || thanked.has(n.id)) return;
     setThanked((s) => new Set(s).add(n.id));
     sfx.thanks();
-    map.current?.fly([n.gx, n.gy], edgeFor(n.gx), 1800);
+    map.current?.fly([n.gx, n.gy], edgeFor(n.gx, n.gy), 1800);
     await supabase.rpc("thank_note", { p_device: device, p_note: n.id });
   }
 
@@ -312,17 +314,20 @@ export default function Home() {
   const hearts = mine.reduce((a, m) => a + m.thanks, 0);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-3 pb-16 pt-5 sm:px-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="px text-[22px] leading-tight text-[#ffe066] [text-shadow:3px_3px_0_#000] sm:text-[34px]">PIGEON POST</h1>
-          <p className="vt mt-2 text-[22px] leading-6 text-white sm:text-[26px]">
+    <main className="fixed inset-0 overflow-hidden">
+      <CityMap ref={map} notes={notes} mine={mineIds} opened={opened} pin={pin} onTap={onTap} />
+
+      {/* Title and live counters */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 sm:p-4">
+        <div className="hud max-w-[min(70vw,460px)]">
+          <h1 className="px text-[15px] leading-tight text-[#ffe066] [text-shadow:2px_2px_0_#000] sm:text-[24px]">PIGEON POST</h1>
+          <p className="vt mt-1 text-[17px] leading-4 text-white sm:text-[22px] sm:leading-5">
             Send a kind note out into New York. A pigeon brings one back from a stranger.
           </p>
         </div>
-        <div className="vt flex gap-4 text-[20px] text-[#b9c2ff]">
+        <div className="hud vt flex flex-col items-end text-[17px] leading-4 text-[#b9c2ff] sm:flex-row sm:gap-4 sm:text-[20px]">
           <span>
-            <b className="text-[#7bd651]">●</b> {here} here now
+            <b className="text-[#7bd651]">●</b> {here} here
           </span>
           <span>{stats.notes + notes.filter((n) => n.starter).length} notes</span>
           <span>{stats.flights} flights</span>
@@ -332,162 +337,155 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start">
-        <section className="box relative overflow-hidden p-0">
-          <CityMap ref={map} notes={notes} mine={mineIds} opened={opened} pin={pin} onTap={onTap} />
-          {phase.k === "idle" && (
-            <div className="px blink pointer-events-none absolute inset-x-0 bottom-3 text-center text-[9px] text-white [text-shadow:2px_2px_0_#000] sm:text-[11px]">
-              ▼ TAP ANYWHERE IN THE CITY TO LEAVE A NOTE
-            </div>
-          )}
-          {toast && (
-            <div className="vt absolute inset-x-3 top-3 border-4 border-black bg-[#ff7ab8] px-3 py-2 text-center text-[22px] leading-6 text-black shadow-[4px_4px_0_#000]">
-              {toast}
-            </div>
-          )}
-        </section>
-
-        <div className="flex flex-col gap-4">
-          <section ref={panel} className="box min-h-[230px]">
-            {phase.k === "idle" && (
-              <div className="vt text-[22px] leading-6">
-                <p className="px mb-3 text-[11px] text-[#ffe066]">HOW IT WORKS</p>
-                <p>1. Tap a spot on the map and write something kind for a stranger.</p>
-                <p className="mt-1">2. A pigeon carries it off and a window lights up there.</p>
-                <p className="mt-1">3. It comes back with a note someone left for a person like you.</p>
-                <p className="mt-3 text-[#b9c2ff]">
-                  {unlocked ? "Every yellow light is a note. Tap one to read it." : "Every yellow light is a note. Send one to open them all."}
-                </p>
-              </div>
-            )}
-
-            {phase.k === "compose" && (
-              <div>
-                <p className="px mb-3 text-[11px] leading-5 text-[#ffe066]">A NOTE LEFT IN {phase.place.toUpperCase()}</p>
-                <textarea
-                  autoFocus
-                  value={body}
-                  maxLength={160}
-                  onChange={(e) => setBody(e.target.value)}
-                  placeholder="Something you'd want a stranger here to hear tonight."
-                  className="vt h-24 w-full resize-none border-4 border-black bg-[#fff7c2] p-2 text-[22px] leading-6 text-black placeholder:text-black/40 focus:outline-none"
-                />
-                <p className="px mb-2 mt-3 text-[9px] text-[#b9c2ff]">FOR SOMEONE WHO IS</p>
-                <div className="flex flex-wrap gap-2">
-                  {TAGS.map((t) => (
-                    <button key={t.id} onClick={() => setTag(t.id)} className={`chip ${tag === t.id ? "chip-on" : ""}`}>
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-4 flex items-center gap-3">
-                  <button onClick={send} disabled={busy} className="btn">
-                    SEND IT ▶
-                  </button>
-                  <button onClick={() => setPhase({ k: "idle" })} className="vt text-[20px] text-[#b9c2ff] underline">
-                    cancel
-                  </button>
-                  <span className="vt ml-auto text-[18px] text-[#b9c2ff]">{160 - body.length}</span>
-                </div>
-              </div>
-            )}
-
-            {phase.k === "sending" && (
-              <p className="vt blink text-[26px] leading-7">Your pigeon is off. Out over the river, out into the city...</p>
-            )}
-
-            {phase.k === "ask" && (
-              <div>
-                <p className="px mb-3 text-[11px] leading-5 text-[#ffe066]">IT&apos;S COMING BACK WITH ONE FOR YOU</p>
-                <p className="vt mb-3 text-[24px] leading-6">How are you, really? Right now I am...</p>
-                <div className="flex flex-wrap gap-2">
-                  {TAGS.map((t) => (
-                    <button key={t.id} onClick={() => need(t.id)} className="chip">
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {phase.k === "incoming" && <p className="vt blink text-[26px] leading-7">Wings over the skyline. Something is on its way to you...</p>}
-
-            {phase.k === "empty" && (
-              <div className="vt text-[24px] leading-6">
-                <p>You&apos;ve read every note in the city. The next one has to come from someone new.</p>
-                <button onClick={() => setPhase({ k: "idle" })} className="btn mt-4">
-                  LEAVE ANOTHER
-                </button>
-              </div>
-            )}
-
-            {phase.k === "read" && (
-              <div>
-                <p className="px mb-3 text-[10px] leading-5 text-[#ffe066]">
-                  {phase.note.mine ? "YOUR NOTE IN " : "FROM A STRANGER IN "}
-                  {phase.note.place.toUpperCase()}
-                </p>
-                <div className="vt border-4 border-black bg-[#fff7c2] p-3 text-[26px] leading-7 text-black">
-                  <Typewriter text={phase.note.body} />
-                </div>
-                <p className="vt mt-2 text-[19px] text-[#b9c2ff]">
-                  for someone who is {tagLabel(phase.note.tag)}
-                  {phase.note.starter ? " · a starter note, written to get the city going" : ""}
-                </p>
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  {!phase.note.mine && (
-                    <button onClick={() => thank(phase.note)} disabled={thanked.has(phase.note.id)} className="btn btn-pink">
-                      {thanked.has(phase.note.id) ? "♥ THANKS SENT" : "♥ SEND THANKS"}
-                    </button>
-                  )}
-                  <button onClick={() => setPhase({ k: "ask" })} className="btn">
-                    ANOTHER ▶
-                  </button>
-                  {!phase.note.mine && !phase.note.starter && (
-                    <button onClick={() => report(phase.note)} className="vt ml-auto text-[17px] text-[#b9c2ff] underline">
-                      not kind? flag it
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {hint && <p className="vt mt-3 text-[20px] leading-5 text-[#ff9a3c]">{hint}</p>}
-          </section>
-
-          {mine.length > 0 && (
-            <section className="box">
-              <p className="px mb-3 text-[11px] leading-5 text-[#ff7ab8]">
-                YOUR NOTES REACHED {reach} {reach === 1 ? "PERSON" : "PEOPLE"} · ♥ {hearts}
-              </p>
-              <ul className="vt flex flex-col gap-2 text-[20px] leading-5">
-                {mine.slice(0, 6).map((m) => (
-                  <li key={m.id} className="flex gap-3">
-                    <span className="min-w-0 flex-1 truncate text-white/90">
-                      <span className="text-[#ff7ab8]">■</span> {m.place}: {m.body}
-                    </span>
-                    <span className="shrink-0 text-[#b9c2ff]">
-                      {m.delivered} read · ♥ {m.thanks}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section className="box flex items-center gap-4">
-            {qr && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={qr} alt="QR code to open Pigeon Post" className="h-24 w-24 border-4 border-black" style={{ imageRendering: "pixelated" }} />
-            )}
-            <div className="vt text-[20px] leading-5">
-              <p className="px mb-2 text-[10px] text-[#ffe066]">BRING SOMEONE IN</p>
-              <p>Scan to add your window to the city. No sign-up, nothing to install.</p>
-              <p className="mt-2 text-[#b9c2ff]">Built in 90 minutes at Supabase Builder Day NYC.</p>
-            </div>
-          </section>
+      {toast && (
+        <div className="vt absolute left-1/2 top-[84px] z-10 w-[min(92vw,460px)] -translate-x-1/2 border-4 border-black bg-[#ff7ab8] px-3 py-2 text-center text-[22px] leading-6 text-black shadow-[4px_4px_0_#000]">
+          {toast}
         </div>
+      )}
+
+      <div className="absolute bottom-[calc(100%-180px)] right-3 hidden flex-col gap-2 sm:bottom-[200px] sm:right-4 sm:flex">
+        <button aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.4)} className="btn !px-3">
+          +
+        </button>
+        <button aria-label="Zoom out" onClick={() => map.current?.zoomBy(0.7)} className="btn !px-3">
+          -
+        </button>
       </div>
+
+      {/* The dialogue box, like a game */}
+      <section ref={panel} className="box absolute inset-x-2 bottom-2 max-h-[52vh] overflow-y-auto sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[470px]">
+        {phase.k === "idle" && (
+          <div className="vt text-[20px] leading-5 sm:text-[22px] sm:leading-6">
+            <p className="px blink mb-2 text-[10px] leading-4 text-[#ffe066] sm:text-[11px]">▶ TAP ANY BUILDING TO LEAVE A NOTE THERE</p>
+            <p>Write something kind for a stranger. A pigeon carries it off, then comes back with one for you.</p>
+            <p className="mt-2 text-[#b9c2ff]">
+              {unlocked ? "Every floating envelope is a note. Tap one to read it." : "Every floating envelope is a note. Send one to open them all."} Drag to explore.
+            </p>
+            {mine.length > 0 && (
+              <div className="mt-3 border-t-4 border-black pt-2">
+                <p className="px mb-2 text-[10px] leading-4 text-[#ff7ab8]">
+                  YOUR NOTES REACHED {reach} {reach === 1 ? "PERSON" : "PEOPLE"} · ♥ {hearts}
+                </p>
+                <ul className="flex flex-col gap-1 text-[19px] leading-5">
+                  {mine.slice(0, 4).map((m) => (
+                    <li key={m.id} className="flex gap-3">
+                      <button onClick={() => openNote(m.id)} className="min-w-0 flex-1 truncate text-left text-white/90">
+                        <span className="text-[#ff7ab8]">■</span> {m.place}: {m.body}
+                      </button>
+                      <span className="shrink-0 text-[#b9c2ff]">
+                        {m.delivered} read · ♥ {m.thanks}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="mt-3 hidden items-center gap-3 border-t-4 border-black pt-3 sm:flex">
+              {qr && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={qr} alt="QR code to open Pigeon Post" className="h-16 w-16 border-4 border-black" style={{ imageRendering: "pixelated" }} />
+              )}
+              <p className="text-[18px] leading-5 text-[#b9c2ff]">
+                Scan to add your window to the city. No sign-up. Built in 90 minutes at Supabase Builder Day NYC.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {phase.k === "compose" && (
+          <div>
+            <p className="px mb-2 text-[10px] leading-5 text-[#ffe066] sm:text-[11px]">A NOTE LEFT IN {phase.place.toUpperCase()}</p>
+            <textarea
+              autoFocus
+              value={body}
+              maxLength={160}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Something you'd want a stranger here to hear tonight."
+              className="vt h-20 w-full resize-none border-4 border-black bg-[#fff7c2] p-2 text-[22px] leading-6 text-black placeholder:text-black/40 focus:outline-none"
+            />
+            <p className="px mb-2 mt-2 text-[9px] text-[#b9c2ff]">FOR SOMEONE WHO IS</p>
+            <div className="flex flex-wrap gap-2">
+              {TAGS.map((t) => (
+                <button key={t.id} onClick={() => setTag(t.id)} className={`chip ${tag === t.id ? "chip-on" : ""}`}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center gap-3">
+              <button onClick={send} disabled={busy} className="btn">
+                SEND IT ▶
+              </button>
+              <button onClick={() => setPhase({ k: "idle" })} className="vt text-[20px] text-[#b9c2ff] underline">
+                cancel
+              </button>
+              <span className="vt ml-auto text-[18px] text-[#b9c2ff]">{160 - body.length}</span>
+            </div>
+          </div>
+        )}
+
+        {phase.k === "sending" && <p className="vt blink text-[24px] leading-6">Your pigeon is off. Out over the rooftops, out into the city...</p>}
+
+        {phase.k === "ask" && (
+          <div>
+            <p className="px mb-2 text-[10px] leading-5 text-[#ffe066] sm:text-[11px]">IT&apos;S COMING BACK WITH ONE FOR YOU</p>
+            <p className="vt mb-3 text-[24px] leading-6">How are you, really? Right now I am...</p>
+            <div className="flex flex-wrap gap-2">
+              {TAGS.map((t) => (
+                <button key={t.id} onClick={() => need(t.id)} className="chip">
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {phase.k === "incoming" && <p className="vt blink text-[24px] leading-6">Wings over the skyline. Something is on its way to you...</p>}
+
+        {phase.k === "empty" && (
+          <div className="vt text-[24px] leading-6">
+            <p>You&apos;ve read every note in the city. The next one has to come from someone new.</p>
+            <button onClick={() => setPhase({ k: "idle" })} className="btn mt-4">
+              LEAVE ANOTHER
+            </button>
+          </div>
+        )}
+
+        {phase.k === "read" && (
+          <div>
+            <p className="px mb-2 text-[10px] leading-5 text-[#ffe066]">
+              {phase.note.mine ? "YOUR NOTE IN " : "FROM A STRANGER IN "}
+              {phase.note.place.toUpperCase()}
+            </p>
+            <div className="vt border-4 border-black bg-[#fff7c2] p-3 text-[25px] leading-6 text-black">
+              <Typewriter text={phase.note.body} />
+            </div>
+            <p className="vt mt-2 text-[18px] leading-5 text-[#b9c2ff]">
+              for someone who is {tagLabel(phase.note.tag)}
+              {phase.note.starter ? " · a starter note, written to get the city going" : ""}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              {!phase.note.mine && (
+                <button onClick={() => thank(phase.note)} disabled={thanked.has(phase.note.id)} className="btn btn-pink">
+                  {thanked.has(phase.note.id) ? "♥ THANKS SENT" : "♥ SEND THANKS"}
+                </button>
+              )}
+              <button onClick={() => setPhase({ k: "ask" })} className="btn">
+                ANOTHER ▶
+              </button>
+              <button onClick={() => setPhase({ k: "idle" })} className="vt text-[20px] text-[#b9c2ff] underline">
+                close
+              </button>
+              {!phase.note.mine && !phase.note.starter && (
+                <button onClick={() => report(phase.note)} className="vt ml-auto text-[17px] text-[#b9c2ff] underline">
+                  not kind? flag it
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {hint && <p className="vt mt-2 text-[20px] leading-5 text-[#ff9a3c]">{hint}</p>}
+      </section>
     </main>
   );
 }
