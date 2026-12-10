@@ -30,7 +30,20 @@ const hash = (x, y) => {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return (h ^ (h >>> 16)) >>> 0;
 };
-const cell = (x, y) => (y < 0 || y >= MAP_H || x < 0 || x >= MAP_W ? "." : MAP_ROWS[y][x]);
+// New Jersey is not in the borough data, so fill in the far bank of the Hudson.
+const EXT = MAP_ROWS.map((r) => r.split(""));
+{
+  let nj = 60;
+  for (let y = 0; y < MAP_H; y++) {
+    const m = MAP_ROWS[y].search(/[MmXx]/);
+    const st = MAP_ROWS[y].search(/[Ss]/);
+    if (m >= 0) nj = m - 4;
+    else if (st >= 0) nj = st - 2;
+    if (y > 114) nj = Math.min(nj, 8);
+    for (let x = 0; x < nj; x++) if (EXT[y][x] === ".") EXT[y][x] = "J";
+  }
+}
+const cell = (x, y) => (y < 0 || y >= MAP_H || x < 0 || x >= MAP_W ? "." : EXT[y][x]);
 const place = (name) => {
   const p = PLACES.find((q) => q[0] === name);
   return [p[1], p[2]];
@@ -47,12 +60,13 @@ const PEAKS = [
   [FIDI, 36, 4],
   [LIC, 18, 3],
   [BKH, 18, 3],
+  [[49, 61], 16, 2.5],
 ];
 function heightAt(x, y) {
   const ch = cell(x, y);
   if (ch === "." || ch === ch.toLowerCase()) return 0;
   const h = hash(x, y);
-  if (h % 17 === 0) return 0;
+  if (h % 17 === 0 || (ch === "J" && h % 3 === 0)) return 0;
   let extra = 0;
   for (const [[cx, cy], w, r] of PEAKS) extra += w * Math.exp(-(((x - cx) ** 2 + (y - cy) ** 2) / (r * r)));
   const base = ch === "S" ? 4 + (h % 3) : 5 + (h % 6);
@@ -69,8 +83,9 @@ const HALF = MAP_W / 2;
 const wx = (gx) => gx + 0.5 - HALF;
 const wz = (gy) => gy + 0.5 - MAP_H / 2;
 
-const GROUND = { M: "#2a2440", K: "#1f2a3c", Q: "#2e2a2a", X: "#33222c", S: "#1f3030" };
+const GROUND = { J: "#22222c", M: "#2a2440", K: "#1f2a3c", Q: "#2e2a2a", X: "#33222c", S: "#1f3030" };
 const LOW = {
+  J: ["#5a5a6a", "#6a6460", "#4f5868", "#6a5a5a"],
   M: ["#6a5a9c", "#7a6ab0", "#8a5a7a", "#5a5a8a"],
   K: ["#9a5244", "#8a4638", "#a86a4c", "#7a5a4a"],
   Q: ["#b08050", "#a07048", "#c0905a", "#8a7a5a"],
@@ -78,7 +93,7 @@ const LOW = {
   S: ["#4a8a70", "#3f7a64", "#5a9a7a", "#6a8a5a"],
 };
 const GLASS = ["#3f6ea8", "#4a8ab8", "#5560b0", "#2f8f9f", "#7a6ac0", "#4878c8"];
-const BOROUGH = { M: "Manhattan", K: "Brooklyn", Q: "Queens", X: "the Bronx", S: "Staten Island" };
+const BOROUGH = { J: "New Jersey", M: "Manhattan", K: "Brooklyn", Q: "Queens", X: "the Bronx", S: "Staten Island" };
 
 let NOTES = [
   ["Astoria", "You'll find your people here. It took me eight months and one very bad trivia team."],
@@ -117,7 +132,7 @@ const base = {
   ui: "#ffe066", ink: "#ffffff", panel: "rgba(26,31,74,0.94)", border: "#ffffff", shadow: "#000000", wave: "square", tempo: 150,
 };
 const STYLES = [
-  { name: "BLUE HOUR", sub: "Full resolution. Dusk sky, glass reflections, real water, bloom.", cine: 1, smooth: true, bg: "#05060f", density: 0.00007, stars: 0, snow: 0.35, snowSize: 2, beam: "#ffcc55", beamRead: "#4a4a70", head: '"Orbitron", sans-serif', headScale: 1.15, ui: "#ffd27a", ink: "#f4f0ff", panel: "rgba(10,10,26,0.72)", border: "rgba(255,210,122,0.9)", shadow: "rgba(0,0,0,0.6)", wave: "sine", tempo: 110 },
+  { name: "BLUE HOUR", sub: "Full resolution. Dusk sky, glass reflections, real water, bloom.", cine: 1, smooth: true, bg: "#05060f", density: 0.000035, stars: 0, snow: 0.35, snowSize: 2, beam: "#ffcc55", beamRead: "#4a4a70", head: '"Orbitron", sans-serif', headScale: 1.15, ui: "#ffd27a", ink: "#f4f0ff", panel: "rgba(10,10,26,0.72)", border: "rgba(255,210,122,0.9)", shadow: "rgba(0,0,0,0.6)", wave: "sine", tempo: 110 },
   { name: "MIDNIGHT 32-BIT", sub: "Low-poly night. Wobbly vertices and dithered colour.", snap: 110, depth: 1, glow: 0.4 },
   { name: "DOT MATRIX", sub: "Four shades of green, like a 1989 handheld.", px: 4, pal: 1, stars: 0, snow: 0, bg: "#d0e0b0", fog: "#d0e0b0", density: 0.00012, sea: "#6a8a5a", ground: [2, 2, 2], day: 0.9, win: 0.6, beam: "#405020", beamRead: "#a0b080", ui: "#0f380f", ink: "#0f380f", panel: "#9bbc0f", border: "#0f380f", shadow: "#0f380f", tempo: 130 },
   { name: "1-BIT INK", sub: "Black and cream, dithered by hand.", px: 2, pal: 2, day: 0.25, bg: "#000000", fog: "#000000", sea: "#000000", ground: [0.5, 0.5, 0.5], snow: 0.5, ui: "#e8e6d0", ink: "#e8e6d0", panel: "#14141c", border: "#e8e6d0", shadow: "#000000", wave: "triangle", tempo: 110 },
@@ -281,7 +296,7 @@ glowCv.width = glowCv.height = 256;
         g.fillStyle = "#1c4a2a";
         g.fillRect(X + (h % 6), Y + ((h >>> 3) % 6), 2, 2);
       } else {
-        g.fillStyle = ["#191a26", "#1d1c28", "#16182a"][h % 3];
+        g.fillStyle = ["#262838", "#2b2a3a", "#23263c"][h % 3];
         g.fillRect(X + 1, Y + 1, CELL - 2, CELL - 2);
         g.fillStyle = "rgba(255,170,90,0.22)";
         if (h % 4 === 0) g.fillRect(X, Y, CELL, 1);
@@ -291,6 +306,11 @@ glowCv.width = glowCv.height = 256;
           g.fillRect(X, Y, 1, 1);
         }
       }
+      g.fillStyle = "#6a6a84";
+      if (cell(x - 1, y) === ".") g.fillRect(X, Y, 1, CELL);
+      if (cell(x + 1, y) === ".") g.fillRect(X + CELL - 1, Y, 1, CELL);
+      if (cell(x, y - 1) === ".") g.fillRect(X, Y, CELL, 1);
+      if (cell(x, y + 1) === ".") g.fillRect(X, Y + CELL - 1, CELL, 1);
       const b = park ? 0.15 : Math.min(1, 0.3 + heightAt(x, y) / 40);
       mg.fillStyle = `rgba(${Math.round(255 * b)},${Math.round(165 * b)},${Math.round(80 * b)},1)`;
       mg.fillRect(x, y, 1, 1);
@@ -326,7 +346,7 @@ const waterMat = new THREE.ShaderMaterial({
       vec3 col = mix(vec3(0.008, 0.016, 0.045), sky(R), fres);
       vec2 uv = vec2((p.x + 64.0) / 128.0, 1.0 - (p.y + 64.0) / 128.0) + n.xz * 0.035;
       float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-      col += texture2D(uGlow, uv).rgb * inside * (0.3 + 0.9 * fres);
+      col += texture2D(uGlow, uv).rgb * inside * (0.08 + 0.35 * fres);
       col += vec3(1.0, 0.6, 0.3) * pow(max(dot(R, SUN), 0.0), 160.0) * 0.8;
       float d = length(cameraPosition - vW);
       vec3 fc = sky(normalize(vec3(V.x, 0.03, V.z)));
@@ -365,6 +385,88 @@ const dome = new THREE.Mesh(
 dome.renderOrder = -10;
 dome.frustumCulled = false;
 scene.add(dome);
+
+// Land beyond the five boroughs (Westchester, Long Island, more of New Jersey) so the city is not an island.
+{
+  const N = 164;
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d");
+  let e0 = MAP_H, e1 = 0;
+  for (let y = 0; y < MAP_H; y++) if (cell(MAP_W - 1, y) !== ".") { e0 = Math.min(e0, y); e1 = Math.max(e1, y); }
+  const top = EXT[0].indexOf(".");
+  const hud0 = top < 0 ? 70 : top;
+  for (let py = 0; py < N; py++)
+    for (let px = 0; px < N; px++) {
+      const x = px * 2 - 100, y = py * 2 - 100;
+      if (x >= 0 && x < MAP_W && y >= 0 && y < MAP_H) continue;
+      let land = false;
+      if (x < 0) land = y < 116;
+      else if (x >= MAP_W) land = (y >= e0 && y <= e1) || y < -12;
+      else if (y < 0) land = x < hud0 || x >= hud0 + 4;
+      if (!land) continue;
+      const h = hash(px, py);
+      g.fillStyle = h % 37 === 0 ? "#4a3c30" : h % 3 ? "#15161f" : "#191a25";
+      g.fillRect(px, py, 1, 1);
+    }
+  const t = new THREE.CanvasTexture(c);
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(N * 2, N * 2), new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.5 }));
+  outer.rotation.x = -Math.PI / 2;
+  outer.position.set(N - 100 - HALF, -0.03, N - 100 - MAP_H / 2);
+  scene.add(outer);
+}
+const labels = [];
+for (const [name, gx, gy] of PLACES) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 64;
+  const g = c.getContext("2d");
+  g.font = "700 30px Orbitron, Arial, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillStyle = "rgba(0,0,0,0.6)";
+  g.fillText(name.toUpperCase(), 258, 35);
+  g.fillStyle = "#d8d2f0";
+  g.fillText(name.toUpperCase(), 256, 33);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0 }));
+  sp.scale.set(10, 1.25, 1);
+  sp.position.set(wx(gx), roofY(gx, gy) + 2.2, wz(gy));
+  scene.add(sp);
+  labels.push(sp);
+}
+const miniBase = document.createElement("canvas");
+miniBase.width = miniBase.height = 300;
+{
+  const g = miniBase.getContext("2d");
+  const k = 300 / MAP_W;
+  for (let y = 0; y < MAP_H; y++)
+    for (let x = 0; x < MAP_W; x++) {
+      const ch = cell(x, y);
+      if (ch === ".") continue;
+      g.fillStyle = ch === "J" ? "#2a2a3a" : ch === ch.toLowerCase() ? "#2f5a3a" : "#55557a";
+      g.fillRect(x * k, y * k, k + 0.5, k + 0.5);
+    }
+}
+function paintMini() {
+  const g = document.getElementById("mini").getContext("2d");
+  const k = 300 / MAP_W;
+  g.clearRect(0, 0, 300, 300);
+  g.drawImage(miniBase, 0, 0);
+  for (const n of NOTES) {
+    g.fillStyle = n.mine ? "#ff5aa8" : n.read ? "#77779a" : "#ffd27a";
+    g.fillRect(n.g[0] * k - 4, n.g[1] * k - 4, 8, 8);
+  }
+  g.save();
+  g.translate((pos.x + HALF) * k, (pos.z + MAP_H / 2) * k);
+  g.rotate(-heading);
+  g.fillStyle = "#ffffff";
+  g.beginPath();
+  g.moveTo(0, 12);
+  g.lineTo(-8, -8);
+  g.lineTo(8, -8);
+  g.fill();
+  g.restore();
+}
 
 const box = new THREE.BoxGeometry(1, 1, 1);
 box.translate(0, 0.5, 0);
@@ -698,6 +800,7 @@ function setStyle(i) {
   cityU.uTint.value.set(...s.tint);
   groundMat.color.setRGB(...s.ground);
   seaMat.color.set(s.sea);
+  if (s.cine) groundMat.color.setRGB(1.25, 1.25, 1.3);
   if (s.cine) extraMat.color.setRGB(0.5, 0.48, 0.6);
   else extraMat.color.setRGB(s.edge ? 0.25 : 1 + s.day * 0.6, s.edge ? 0.6 : 1 + s.day * 0.6, s.edge ? 0.5 : 1 + s.day * 0.6);
   stars.visible = !!s.stars;
@@ -727,7 +830,6 @@ function setStyle(i) {
   $("ssub").textContent = s.sub;
   paintBeams();
   resize();
-  history.replaceState(null, "", "?style=" + styleIndex);
   blip([660, 880], 0.05);
 }
 window.addEventListener("resize", resize);
@@ -798,6 +900,7 @@ function start() {
   $("hint").style.display = "block";
   $("pad").classList.add("on");
   $("write").style.display = "block";
+  $("mini").style.display = "block";
   setTimeout(() => ($("hint").style.display = "none"), 9000);
 }
 function showNote(from, body, canThank) {
@@ -974,9 +1077,6 @@ window.addEventListener("keydown", (e) => {
     keys[KEYMAP[e.key]] = true;
     e.preventDefault();
   }
-  if (e.key >= "0" && e.key <= "9") setStyle(+e.key);
-  if (e.key === "]" || e.key === "e") setStyle(styleIndex + 1);
-  if (e.key === "[" || e.key === "q") setStyle(styleIndex - 1);
   if (e.key === "m") $("mute").click();
 });
 window.addEventListener("keyup", (e) => {
@@ -1026,9 +1126,9 @@ function frame(now) {
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     turn += Math.sign(diff) * Math.min(1, (out - 72) / 10) * 1.5;
   }
-  heading += turn * 1.7 * dt;
+  heading += turn * 2.0 * dt;
   bank += (turn * 0.6 - bank) * Math.min(1, dt * 6);
-  const speed = (keys.boost ? 22 : 11) * (composing ? 0 : playing ? 1 : 0.8);
+  const speed = (keys.boost ? 22 : 9) * (composing ? 0 : playing ? 1 : 0.8);
   fwd.set(Math.sin(heading), 0, Math.cos(heading));
   pos.addScaledVector(fwd, speed * dt);
   pos.y += climb * 8 * dt;
@@ -1055,11 +1155,16 @@ function frame(now) {
   // Catch a beam by flying through it.
   for (const n of NOTES) {
     if (!playing || composing || (n.cool || 0) > now) continue;
-    if (Math.hypot(wx(n.g[0]) - pos.x, wz(n.g[1]) - pos.z) < 2.4) {
-      n.cool = now + 6000;
+    if (Math.hypot(wx(n.g[0]) - pos.x, wz(n.g[1]) - pos.z) < 3.4) {
+      n.cool = now + 8000;
       catchNote(n);
     }
   }
+  for (const sp of labels) {
+    const d = sp.position.distanceTo(camera.position);
+    sp.material.opacity = style.cine && playing ? Math.max(0, Math.min(0.85, (42 - d) / 18)) : 0;
+  }
+  if (playing && Math.floor(now / 150) !== Math.floor((now - dt * 1000) / 150)) paintMini();
   if (playing && Math.floor(now / 400) !== Math.floor((now - dt * 1000) / 400)) {
     const ch = cell(gx, gy);
     let near = "";
@@ -1093,6 +1198,6 @@ function frame(now) {
 }
 
 camera.position.set(pos.x, 30, pos.z + 30);
-const wanted = parseInt(new URLSearchParams(location.search).get("style") || "0", 10);
+const wanted = parseInt(new URLSearchParams(location.search).get("x") || "0", 10);
 setStyle(Number.isFinite(wanted) ? wanted : 0);
 requestAnimationFrame(frame);

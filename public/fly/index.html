@@ -34,7 +34,8 @@
       #hud .n { font-size: calc(13px * var(--head-scale)); color: var(--ui); }
       #hud .s { font-size: 20px; line-height: 20px; margin-top: 4px; }
 
-      #style { position: fixed; top: 12px; right: 12px; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 520px); }
+      #mini { position: fixed; top: 12px; right: 12px; width: 150px; height: 150px; border: 3px solid var(--border); background: rgba(10,10,26,0.72); display: none; }
+      #style { position: fixed; top: 12px; right: 12px; display: none !important; align-items: center; gap: 10px; max-width: min(92vw, 520px); }
       #style .name { font-size: calc(12px * var(--head-scale)); color: var(--ui); line-height: 1.4; }
       #style .sub { font-size: 19px; line-height: 18px; margin-top: 2px; }
       #style .txt { min-width: 0; flex: 1; text-align: center; }
@@ -92,14 +93,15 @@
       <button id="next" aria-label="Next art style">▶</button>
     </div>
 
+    <canvas id="mini" width="300" height="300"></canvas>
     <div id="title">
       <h1 id="logo" class="head">PIGEON<br />POST</h1>
       <p id="tag" class="body">Fly over New York at dusk. Leave a kind note for a stranger, then fly through the beams of light to read theirs.</p>
       <button id="start">PRESS START</button>
-      <p id="keys" class="body">Arrows or WASD to steer · Space to boost · 0 to 9 or ◀ ▶ to change the art style</p>
+      <p id="keys" class="body">Arrows or WASD to steer · Space to boost · Enter to leave a note</p>
     </div>
 
-    <div id="hint" class="panel body">Steer with arrows or WASD. Space boosts. Press ENTER to leave a note where you are. Fly through a beam to read one.</div>
+    <div id="hint" class="panel body">Steer with arrows or WASD. Space boosts. Press ENTER to leave a note where you are. Gold dots on the map are notes: fly near one to read it.</div>
 
     <div id="dialog" class="panel">
       <div class="head from" id="from"></div>
