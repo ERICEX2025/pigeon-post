@@ -633,19 +633,19 @@ const part = (w, h, d, color, x, y, z, parent = bird) => {
   parent.add(m);
   return m;
 };
-part(0.55, 0.42, 1.0, "#c9c9dc", 0, 0, 0);
-part(0.4, 0.4, 0.4, "#9a9ab4", 0, 0.28, 0.5);
+part(0.55, 0.42, 1.0, "#eceaf6", 0, 0, 0);
+part(0.4, 0.4, 0.4, "#c4c2dc", 0, 0.28, 0.5);
 part(0.14, 0.1, 0.22, "#ff9a3c", 0, 0.24, 0.78);
 part(0.42, 0.1, 0.1, "#10101c", 0, 0.36, 0.62);
 part(0.4, 0.1, 0.5, "#7a7a94", 0, 0.05, -0.68);
 part(0.5, 0.06, 0.34, "#5fc9a8", 0, 0.12, 0.3);
-part(0.3, 0.2, 0.04, "#fff7c2", 0, -0.32, 0.1);
+part(0.34, 0.24, 0.06, "#ffd27a", 0, -0.34, 0.1).material.color.multiplyScalar(1.8);
 const wingL = new THREE.Group();
 const wingR = new THREE.Group();
 wingL.position.set(0.27, 0.12, 0.05);
 wingR.position.set(-0.27, 0.12, 0.05);
-part(0.9, 0.07, 0.6, "#8a8aa6", 0.45, 0, 0, wingL);
-part(0.9, 0.07, 0.6, "#8a8aa6", -0.45, 0, 0, wingR);
+part(0.9, 0.07, 0.6, "#d4d2e8", 0.45, 0, 0, wingL);
+part(0.9, 0.07, 0.6, "#d4d2e8", -0.45, 0, 0, wingR);
 bird.add(wingL, wingR);
 bird.scale.setScalar(1.25);
 scene.add(bird);
@@ -1055,7 +1055,7 @@ function frame(now) {
   // Catch a beam by flying through it.
   for (const n of NOTES) {
     if (!playing || composing || (n.cool || 0) > now) continue;
-    if (Math.hypot(wx(n.g[0]) - pos.x, wz(n.g[1]) - pos.z) < 1.7) {
+    if (Math.hypot(wx(n.g[0]) - pos.x, wz(n.g[1]) - pos.z) < 2.4) {
       n.cool = now + 6000;
       catchNote(n);
     }

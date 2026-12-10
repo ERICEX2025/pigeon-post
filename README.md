@@ -1,22 +1,25 @@
-# December in New York
+# Pigeon Post
 
-Every holiday thing happening in the five boroughs this December, on one page: trees, ice rinks, markets, light displays, menorahs, shows, and the neighbourhood tree lightings the city has permitted between now and New Year.
+Fly a pigeon over New York at dusk. Leave a kind note for a stranger where you are, then fly through the beams of light to read the notes other people left.
 
 Live: https://pigeon-post-nyc.vercel.app
 
-Built in 90 minutes at Supabase Builder Day NYC (Dec 10 2026). The project started the evening as a pixel-city note game called Pigeon Post and was reworked into this guide; the history is in the commits.
+Built solo in 90 minutes at Supabase Builder Day NYC (Dec 10, 2026).
 
-## How it uses Supabase
+## How it works
 
-- **Database**: an `events` table holds every listing (name, kind, borough, place, dates, coordinates, source). The page reads it directly with the publishable key under row level security.
-- **Database functions**: `toggle_going` and `my_going` record "I'm going" per device. The `event_going` table has RLS on and no policies, so it is only reachable through those functions.
-- **Realtime**: the page subscribes to updates on `events`, so the going counts change live for everyone.
+- Press Enter to leave a note. It becomes a pink beam over that neighbourhood.
+- Gold beams are notes from strangers. They open once you have left one of your own.
+- Say thanks on a note and its writer gets a live message.
 
-## Data
+## Supabase
 
-- Headline spots: organisers' published 2026 dates.
-- Neighbourhood events: NYC Open Data, "NYC Permitted Event Information", filtered to holiday events from Dec 10 to Jan 1.
+- **Database**: `notes` (public position and counts), `note_bodies` (private, no RLS policies), `note_owners`, `deliveries`.
+- **RLS + RPCs**: the browser never reads note text directly. `send_note`, `open_note`, `thank_note`, `report_note` and `my_mail` are security definer functions that enforce the give-to-get rule and per-device limits.
+- **Realtime**: `postgres_changes` on `notes` makes new beams appear for everyone and tells writers when their note is read or thanked.
 
-## Stack
+Migrations are in `supabase/migrations`, including the earlier ideas tried during the session.
 
-Next.js, Tailwind, Supabase, Vercel.
+## Graphics
+
+Plain three.js in `public/fly`: instanced towers with a procedural facade shader (lit windows, glass that reflects the sky), a shared dusk sky function used by the dome, fog and water, a rippling water shader, and bloom. Keys 1 to 9 switch to retro looks.
