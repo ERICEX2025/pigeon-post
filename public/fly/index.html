@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>Pigeon Post · Send a kind note out into New York</title>
+    <meta name="description" content="Fly a pigeon over New York at dusk. Leave a kind note for a stranger, then fly through the beams of light to read theirs." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'><rect width='12' height='12' fill='%230b1230'/><rect x='2' y='4' width='6' height='3' fill='%23d7d7e6'/><rect x='8' y='5' width='2' height='1' fill='%23ff9a3c'/><rect x='3' y='8' width='3' height='2' fill='%23ffe066'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Orbitron:wght@700;900&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --ui: #ffe066;
+        --ink: #ffffff;
+        --panel: rgba(26, 31, 74, 0.94);
+        --border: #ffffff;
+        --shadow: #000000;
+        --head: "Press Start 2P", monospace;
+        --body: "VT323", monospace;
+        --head-scale: 1;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--ink); overscroll-behavior: none; }
+      canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
+      canvas#view.smooth { image-rendering: auto; }
+      .head { font-family: var(--head); }
+      .body { font-family: var(--body); }
+      .panel { background: var(--panel); border: 4px solid var(--border); box-shadow: 6px 6px 0 var(--shadow); color: var(--ink); padding: 12px 14px; }
+      button { font-family: var(--head); font-size: calc(11px * var(--head-scale)); background: var(--ui); color: var(--shadow); border: 4px solid var(--shadow); box-shadow: 4px 4px 0 var(--shadow); padding: 10px 12px; cursor: pointer; }
+      button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--shadow); }
+
+      #hud { position: fixed; top: 12px; left: 12px; display: none; }
+      #hud .n { font-size: calc(13px * var(--head-scale)); color: var(--ui); }
+      #hud .s { font-size: 20px; line-height: 20px; margin-top: 4px; }
+
+      #style { position: fixed; top: 12px; right: 12px; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 520px); }
+      #style .name { font-size: calc(12px * var(--head-scale)); color: var(--ui); line-height: 1.4; }
+      #style .sub { font-size: 19px; line-height: 18px; margin-top: 2px; }
+      #style .txt { min-width: 0; flex: 1; text-align: center; }
+
+      #dialog { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(94vw, 620px); display: none; }
+      #dialog .from { font-size: calc(10px * var(--head-scale)); color: var(--ui); margin-bottom: 8px; line-height: 1.5; }
+      #dialog .text { font-size: 26px; line-height: 26px; min-height: 52px; }
+
+      #compose { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(94vw, 580px); display: none; z-index: 5; }
+      #compose .from { font-size: calc(10px * var(--head-scale)); color: var(--ui); margin-bottom: 8px; line-height: 1.5; }
+      #compose textarea { width: 100%; height: 84px; resize: none; font-family: var(--body); font-size: 24px; line-height: 24px; background: rgba(0,0,0,0.35); color: var(--ink); border: 2px solid var(--border); padding: 8px; outline: none; }
+      #tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+      #tags button { font-family: var(--body); font-size: 19px; padding: 2px 8px; background: transparent; color: var(--ink); border: 2px solid var(--border); box-shadow: none; }
+      #tags button.on { background: var(--ui); color: #000; }
+      #compose .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      #cerr { font-size: 20px; }
+      #write { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); display: none; }
+      #toast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); font-size: 24px; line-height: 24px; display: none; max-width: 92vw; text-align: center; }
+      #hint { position: fixed; left: 12px; bottom: 16px; font-size: 20px; line-height: 20px; max-width: 300px; display: none; }
+
+      #title { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+      #title > * { pointer-events: auto; }
+      #logo { font-size: clamp(26px, 7vw, 76px); color: var(--ui); text-shadow: 5px 5px 0 var(--shadow), -2px -2px 0 var(--shadow), 2px -2px 0 var(--shadow), -2px 2px 0 var(--shadow); line-height: 1.15; margin: 0; }
+      #tag { font-size: clamp(22px, 3.2vw, 34px); line-height: 1.05; margin: 14px 0 26px; text-shadow: 2px 2px 0 var(--shadow); max-width: 640px; }
+      #start { font-size: calc(clamp(13px, 2.2vw, 20px) * var(--head-scale)); padding: 16px 22px; animation: blink 1.1s steps(2, start) infinite; }
+      #keys { margin-top: 22px; font-size: 21px; line-height: 21px; text-shadow: 2px 2px 0 var(--shadow); }
+      @keyframes blink { 50% { opacity: 0.45; } }
+
+      #pad { position: fixed; right: 12px; bottom: 150px; display: none; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); gap: 6px; }
+      #pad button { padding: 0; font-size: 16px; touch-action: none; }
+      #mute { position: fixed; right: 12px; bottom: 16px; }
+      #done { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
+      #done div { font-size: clamp(18px, 4vw, 40px); color: var(--ui); text-shadow: 4px 4px 0 var(--shadow); text-align: center; line-height: 1.5; }
+      @media (pointer: coarse) { #pad.on { display: grid; } #hint { display: none !important; } }
+      @media (max-width: 640px) { #style { left: 12px; top: auto; bottom: 86px; max-width: none; } #dialog { bottom: 150px; } #hud { top: 12px; } }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+    </script>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <div id="hud" class="panel">
+      <div class="head n" id="count">NOTES READ 0</div>
+      <div class="body s" id="where">over Brooklyn</div>
+    </div>
+
+    <div id="style" class="panel">
+      <button id="prev" aria-label="Previous art style">◀</button>
+      <div class="txt">
+        <div class="head name" id="sname">MIDNIGHT 32-BIT</div>
+        <div class="body sub" id="ssub"></div>
+      </div>
+      <button id="next" aria-label="Next art style">▶</button>
+    </div>
+
+    <div id="title">
+      <h1 id="logo" class="head">PIGEON<br />POST</h1>
+      <p id="tag" class="body">Fly over New York at dusk. Leave a kind note for a stranger, then fly through the beams of light to read theirs.</p>
+      <button id="start">PRESS START</button>
+      <p id="keys" class="body">Arrows or WASD to steer · Space to boost · 0 to 9 or ◀ ▶ to change the art style</p>
+    </div>
+
+    <div id="hint" class="panel body">Steer with arrows or WASD. Space boosts. Press ENTER to leave a note where you are. Fly through a beam to read one.</div>
+
+    <div id="dialog" class="panel">
+      <div class="head from" id="from"></div>
+      <div class="body text" id="text"></div>
+      <button id="thank" style="display:none;margin-top:10px">♥ SAY THANKS</button>
+    </div>
+
+    <div id="compose" class="panel">
+      <div class="head from" id="cwhere"></div>
+      <textarea id="body" maxlength="160" placeholder="Something kind for whoever finds this..."></textarea>
+      <div id="tags"></div>
+      <div class="row"><button id="cancel">CANCEL</button><span id="cerr" class="body"></span><button id="send">SEND ➤</button></div>
+    </div>
+    <button id="write">✎ LEAVE A NOTE</button>
+    <div id="toast" class="panel body"></div>
+    <div id="done"><div class="head">EVERY NOTE DELIVERED<br />NEW YORK SAYS THANKS</div></div>
+
+    <div id="pad">
+      <span></span><button data-k="up">▲</button><span></span>
+      <button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button>
+    </div>
+    <button id="mute" aria-label="Toggle music">♪ ON</button>
+
+    <script type="module" src="/fly/main.js"></script>
+  </body>
+</html>
