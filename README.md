@@ -1,37 +1,22 @@
-# Pigeon Post
+# December in New York
 
-Send a kind note out into New York. A pigeon brings one back from a stranger.
+Every holiday thing happening in the five boroughs this December, on one page: trees, ice rinks, markets, light displays, menorahs, shows, and the neighbourhood tree lightings the city has permitted between now and New Year.
 
-Built from scratch in 90 minutes at Supabase Builder Day NYC, 10 December 2026.
+Live: https://pigeon-post-nyc.vercel.app
 
-## How it works
+Built in 90 minutes at Supabase Builder Day NYC (Dec 10 2026). The project started the evening as a pixel-city note game called Pigeon Post and was reworked into this guide; the history is in the commits.
 
-1. Tap anywhere on the pixel map of the five boroughs and write something kind for a stranger.
-2. Pick who it's for: someone new here, heartbroken, grinding, lonely tonight, falling in love or starting over.
-3. A pigeon carries it off and a window lights up at that spot, on every open screen.
-4. The pigeon comes back and asks how you are. It lands with a note someone left for a person like you.
-5. Send thanks. The writer sees it arrive live.
+## How it uses Supabase
 
-No sign-up. Each device gets an anonymous id.
+- **Database**: an `events` table holds every listing (name, kind, borough, place, dates, coordinates, source). The page reads it directly with the publishable key under row level security.
+- **Database functions**: `toggle_going` and `my_going` record "I'm going" per device. The `event_going` table has RLS on and no policies, so it is only reachable through those functions.
+- **Realtime**: the page subscribes to updates on `events`, so the going counts change live for everyone.
 
-## Supabase
+## Data
 
-- **Database.** `notes` holds where each note sits and how far it has travelled. The words live in `note_bodies`,
-  which has no read policy, so a note can only be read through a pigeon.
-- **Database functions.** `send_note`, `fetch_note`, `open_note`, `thank_note`, `report_note`, `my_mail`, `city_stats`.
-  The rule "send one before you can read one" is enforced in `fetch_note` and `open_note`, not in the UI.
-- **Realtime.** Every screen listens to `notes`. New notes fly in, and thanks reach the writer as they happen.
-  Presence counts who is here now.
-- **Row level security** on every table.
+- Headline spots: organisers' published 2026 dates.
+- Neighbourhood events: NYC Open Data, "NYC Permitted Event Information", filtered to holiday events from Dec 10 to Jan 1.
 
-## The map
+## Stack
 
-`lib/nycmap.ts` is a 128 by 128 grid rasterized during the event from public NYC borough outlines.
-The city, the lit windows and the pigeons are drawn on one canvas.
-
-## Run
-
-```bash
-npm install
-npm run dev
-```
+Next.js, Tailwind, Supabase, Vercel.
