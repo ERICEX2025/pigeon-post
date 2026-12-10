@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
-import CityMap, { type CityMapHandle } from "@/components/CityMap";
+import City3D from "@/components/City3D";
+import { type CityMapHandle } from "@/components/CityMap";
 import { MAP_H, MAP_ROWS, MAP_W, PLACES } from "@/lib/nycmap";
 import { supabase, TAGS, tagLabel } from "@/lib/supabase";
 
@@ -315,7 +316,7 @@ export default function Home() {
 
   return (
     <main className="fixed inset-0 overflow-hidden">
-      <CityMap ref={map} notes={notes} mine={mineIds} opened={opened} pin={pin} onTap={onTap} />
+      <City3D ref={map} notes={notes} mine={mineIds} opened={opened} pin={pin} onTap={onTap} />
 
       {/* Title and live counters */}
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 sm:p-4">
@@ -359,7 +360,7 @@ export default function Home() {
             <p className="px blink mb-2 text-[10px] leading-4 text-[#ffe066] sm:text-[11px]">▶ TAP ANY BUILDING TO LEAVE A NOTE THERE</p>
             <p>Write something kind for a stranger. A pigeon carries it off, then comes back with one for you.</p>
             <p className="mt-2 text-[#b9c2ff]">
-              {unlocked ? "Every floating envelope is a note. Tap one to read it." : "Every floating envelope is a note. Send one to open them all."} Drag to explore.
+              {unlocked ? "Every beam of light is a note. Tap one to read it." : "Every beam of light is a note. Send one to open them all."} Drag to explore.
             </p>
             {mine.length > 0 && (
               <div className="mt-3 border-t-4 border-black pt-2">

@@ -24,24 +24,24 @@ const WORLD_W = MAP_W * T;
 const WORLD_H = MAP_H * T;
 const WATER = "#0a1030";
 
-const hash = (x: number, y: number) => {
+export const hash = (x: number, y: number) => {
   let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) ^ 0x5bf03635;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return (h ^ (h >>> 16)) >>> 0;
 };
-const cell = (x: number, y: number) => (y < 0 || y >= MAP_H || x < 0 || x >= MAP_W ? "." : MAP_ROWS[y][x]);
+export const cell = (x: number, y: number) => (y < 0 || y >= MAP_H || x < 0 || x >= MAP_W ? "." : MAP_ROWS[y][x]);
 const place = (name: string): [number, number] => {
   const p = PLACES.find((q) => q[0] === name)!;
   return [p[1], p[2]];
 };
 
-const MIDTOWN = place("Midtown");
-const FIDI = place("FiDi");
+export const MIDTOWN = place("Midtown");
+export const FIDI = place("FiDi");
 const LIC = place("Long Island City");
 const BKH = place("Brooklyn Heights");
-const DUMBO = place("DUMBO");
-const CHRYSLER: [number, number] = [MIDTOWN[0] + 2, MIDTOWN[1]];
-const LIBERTY: [number, number] = [FIDI[0] - 5, FIDI[1] + 6];
+export const DUMBO = place("DUMBO");
+export const CHRYSLER: [number, number] = [MIDTOWN[0] + 2, MIDTOWN[1]];
+export const LIBERTY: [number, number] = [FIDI[0] - 5, FIDI[1] + 6];
 
 // Where the skyline rises: [cell, extra height, radius in blocks].
 const PEAKS: [[number, number], number, number][] = [
@@ -50,7 +50,7 @@ const PEAKS: [[number, number], number, number][] = [
   [LIC, 18, 3],
   [BKH, 18, 3],
 ];
-function heightAt(x: number, y: number) {
+export function heightAt(x: number, y: number) {
   const ch = cell(x, y);
   if (ch === "." || ch === ch.toLowerCase()) return 0;
   const h = hash(x, y);
@@ -60,7 +60,7 @@ function heightAt(x: number, y: number) {
   const base = ch === "S" ? 4 + (h % 3) : 5 + (h % 6);
   return Math.round(base + extra * (0.45 + (((h >>> 5) % 100) / 100) * 0.75));
 }
-function landmarkHeight(x: number, y: number) {
+export function landmarkHeight(x: number, y: number) {
   if (x === MIDTOWN[0] && y === MIDTOWN[1]) return 76;
   if (x === FIDI[0] && y === FIDI[1]) return 82;
   if (x === CHRYSLER[0] && y === CHRYSLER[1]) return 62;
@@ -69,16 +69,16 @@ function landmarkHeight(x: number, y: number) {
 /** How high above the street a note should float at this block. */
 export const roofAt = (x: number, y: number) => landmarkHeight(x, y) || heightAt(x, y);
 
-const GROUND: Record<string, string> = { M: "#2a2440", K: "#1f2a3c", Q: "#2e2a2a", X: "#33222c", S: "#1f3030" };
-const LOW: Record<string, string[]> = {
+export const GROUND: Record<string, string> = { M: "#2a2440", K: "#1f2a3c", Q: "#2e2a2a", X: "#33222c", S: "#1f3030" };
+export const LOW: Record<string, string[]> = {
   M: ["#6a5a9c", "#7a6ab0", "#8a5a7a", "#5a5a8a"],
   K: ["#9a5244", "#8a4638", "#a86a4c", "#7a5a4a"],
   Q: ["#b08050", "#a07048", "#c0905a", "#8a7a5a"],
   X: ["#a0506a", "#8a4660", "#b06a78", "#7a4a58"],
   S: ["#4a8a70", "#3f7a64", "#5a9a7a", "#6a8a5a"],
 };
-const GLASS = ["#3f6ea8", "#4a8ab8", "#5560b0", "#2f8f9f", "#7a6ac0", "#4878c8"];
-const FLAT: Record<string, string> = { M: "#6a4fb0", K: "#2f7fa3", Q: "#b8703f", X: "#b0486a", S: "#3f9c7a" };
+export const GLASS = ["#3f6ea8", "#4a8ab8", "#5560b0", "#2f8f9f", "#7a6ac0", "#4878c8"];
+export const FLAT: Record<string, string> = { M: "#6a4fb0", K: "#2f7fa3", Q: "#b8703f", X: "#b0486a", S: "#3f9c7a" };
 
 function shade(hex: string, k: number) {
   const n = parseInt(hex.slice(1), 16);
@@ -337,7 +337,7 @@ function paintCity(variant: number) {
   return cv;
 }
 
-function paintMini() {
+export function paintMini() {
   const cv = document.createElement("canvas");
   cv.width = MAP_W;
   cv.height = MAP_H;
