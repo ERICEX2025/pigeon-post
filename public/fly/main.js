@@ -1015,7 +1015,7 @@ function frame(now) {
   let turn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
   let climb = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
   if (!playing || composing) {
-    turn = composing ? 0.5 : 0.2;
+    turn = composing ? 0.22 : 0.2;
     climb = pos.y < 17 ? 0.4 : 0;
   }
   // Nudge back towards the city if you fly out to sea.
@@ -1028,7 +1028,7 @@ function frame(now) {
   }
   heading += turn * 1.7 * dt;
   bank += (turn * 0.6 - bank) * Math.min(1, dt * 6);
-  const speed = (keys.boost ? 22 : 11) * (composing ? 0.45 : playing ? 1 : 0.8);
+  const speed = (keys.boost ? 22 : 11) * (composing ? 0 : playing ? 1 : 0.8);
   fwd.set(Math.sin(heading), 0, Math.cos(heading));
   pos.addScaledVector(fwd, speed * dt);
   pos.y += climb * 8 * dt;
