@@ -4,6 +4,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { MAP_H, MAP_ROWS, MAP_W, PLACES } from "./nycmap.js";
+import { REAL } from "./heights.js";
 
 // One dusk sky, shared by the dome, the fog, the glass and the water so they all agree.
 const SKY = `
@@ -65,6 +66,7 @@ const PEAKS = [
 function heightAt(x, y) {
   const ch = cell(x, y);
   if (ch === "." || ch === ch.toLowerCase()) return 0;
+  if (ch !== "J") return REAL[y * MAP_W + x] || 0;
   const h = hash(x, y);
   if (h % 17 === 0 || (ch === "J" && h % 3 === 0)) return 0;
   let extra = 0;
@@ -517,6 +519,25 @@ for (let gy = 0; gy < MAP_H; gy++)
   for (let i = 0; i <= n; i++) {
     const p = a.clone().lerp(b, i / n);
     extras.push({ x: p.x, y: 0.9, z: p.z, sx: 0.4, sy: 0.12, sz: 0.4, color: "#c9a07a" });
+  }
+  const ll = (lon, lat, y) => new THREE.Vector3(((lon + 74.262) / 0.564) * 128 - HALF, y, ((40.92 - lat) / 0.428) * 128 - MAP_H / 2);
+  for (const [a1, a2, b1, b2, col] of [
+    [-73.9925, 40.7135, -73.9885, 40.7005, "#7f95b8"],
+    [-73.977, 40.715, -73.967, 40.711, "#9a9aa8"],
+    [-73.96, 40.759, -73.948, 40.754, "#b0a090"],
+    [-73.9605, 40.8535, -73.9455, 40.849, "#a8b0c0"],
+    [-74.056, 40.602, -74.034, 40.61, "#a8b0c0"],
+  ]) {
+    const p1 = ll(a1, a2, 0.9), p2 = ll(b1, b2, 0.9);
+    const m = Math.ceil(p1.distanceTo(p2) / 0.35);
+    for (let i = 0; i <= m; i++) {
+      const q = p1.clone().lerp(p2, i / m);
+      extras.push({ x: q.x, y: 0.9, z: q.z, sx: 0.35, sy: 0.1, sz: 0.35, color: col });
+    }
+    for (const t of [0.25, 0.75]) {
+      const q = p1.clone().lerp(p2, t);
+      extras.push({ x: q.x, y: 0, z: q.z, sx: 0.4, sy: 2.4, sz: 0.4, color: col });
+    }
   }
   for (const t of [0.3, 0.7]) {
     const p = a.clone().lerp(b, t);
