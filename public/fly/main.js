@@ -44,6 +44,31 @@ const EXT = MAP_ROWS.map((r) => r.split(""));
     for (let x = 0; x < nj; x++) if (EXT[y][x] === ".") EXT[y][x] = "J";
   }
 }
+// Real park outlines (corner coordinates), so Central Park is the long green rectangle everyone knows.
+{
+  const toG = ([lat, lon]) => [((lon + 74.262) / 0.564) * 128, ((40.92 - lat) / 0.428) * 128];
+  const PARKS = [
+    [[40.7681, -73.9819], [40.7644, -73.973], [40.7969, -73.9492], [40.8006, -73.9582]],
+    [[40.672, -73.971], [40.6614, -73.9625], [40.651, -73.964], [40.652, -73.9735], [40.662, -73.98]],
+  ].map((poly) => poly.map(toG));
+  const inside = (px, py, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  for (let y = 0; y < MAP_H; y++)
+    for (let x = 0; x < MAP_W; x++) {
+      const ch = EXT[y][x];
+      if (ch === "." || ch === "J") continue;
+      const hit = PARKS.some((poly) => inside(x + 0.5, y + 0.5, poly));
+      const near = PARKS.some((poly) => inside(x + 0.5, y + 0.5, poly.map(([a, b], i, arr) => { const cx = arr.reduce((t, q) => t + q[0], 0) / arr.length, cy = arr.reduce((t, q) => t + q[1], 0) / arr.length; return [cx + (a - cx) * 1.6, cy + (b - cy) * 1.6]; })));
+      if (hit) EXT[y][x] = ch.toLowerCase();
+      else if (near && ch === ch.toLowerCase()) EXT[y][x] = ch.toUpperCase();
+    }
+}
 const cell = (x, y) => (y < 0 || y >= MAP_H || x < 0 || x >= MAP_W ? "." : EXT[y][x]);
 const place = (name) => {
   const p = PLACES.find((q) => q[0] === name);
