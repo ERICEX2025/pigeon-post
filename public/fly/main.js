@@ -4,7 +4,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { MAP_H, MAP_ROWS, MAP_W, PLACES } from "./nycmap.js";
-import { REAL } from "./heights.js";
+import { AVG, CNT, REAL } from "./heights.js";
 
 // One dusk sky, shared by the dome, the fog, the glass and the water so they all agree.
 const SKY = `
@@ -487,6 +487,19 @@ for (let gy = 0; gy < MAP_H; gy++)
     if (LANDMARK.has(gx + "," + gy)) continue;
     const H = heightAt(gx, gy);
     if (!H) continue;
+    if (ch !== "J") {
+      // Up to four buildings per cell: one at the real tallest height, the rest around the real typical height.
+      const i = gy * MAP_W + gx;
+      for (let k = 0; k < CNT[i]; k++) {
+        const hk = hash(gx * 4 + k, gy * 4 + 7);
+        const Hk = k === 0 ? REAL[i] : Math.max(2, Math.min(REAL[i], AVG[i] * (0.7 + (hk % 60) / 100)));
+        const slot = (k + h) % 4;
+        const big = Hk > 24;
+        put(towers, gx, gy, 0.42, Hk * UNIT, 0.42, big ? GLASS[hk % GLASS.length] : LOW[ch][(hk >>> 3) % 4], 0, slot % 2 ? 0.25 : -0.25, slot < 2 ? -0.25 : 0.25);
+        if (big && hk % 3 === 0) put(extras, gx, gy, 0.05, 1.2, 0.05, "#c8d0e8", Hk * UNIT, slot % 2 ? 0.25 : -0.25, slot < 2 ? -0.25 : 0.25);
+      }
+      continue;
+    }
     const tall = H > 24;
     const w = ch === "S" ? 0.55 : 0.78 - ((h >>> 2) % 3) * 0.06;
     put(towers, gx, gy, w, H * UNIT, w, tall ? GLASS[h % GLASS.length] : LOW[ch][(h >>> 3) % 4]);
